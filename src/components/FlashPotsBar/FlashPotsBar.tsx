@@ -156,7 +156,13 @@ export function FlashPotsBar(props: FlashPotsBarProps) {
           <button
             type="button"
             className={styles.showBtn}
-            onClick={onShow}
+            onClick={(e) => {
+              /* Drop focus before the layer swap so the incoming bar's
+                 pot / bet / toggle buttons don't briefly receive it and
+                 render a focus ring during the crossfade. */
+              e.currentTarget.blur();
+              onShow?.();
+            }}
             aria-label="Show Flash Pots"
             tabIndex={showCollapsed ? undefined : -1}
           >

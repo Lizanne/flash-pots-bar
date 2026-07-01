@@ -14,10 +14,21 @@
 }
 
 * { box-sizing: border-box; }
-html, body { margin: 0; padding: 0; }
+html, body {
+  margin: 0;
+  padding: 0;
+  /* Full viewport, no page scroll — the phone frame scales to fit
+     the available space (see App.module.css .stage / .phoneScale). */
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
 body {
   background: var(--paper);
   color: var(--ink);
   font-family: "Figtree", -apple-system, BlinkMacSystemFont, sans-serif;
   -webkit-font-smoothing: antialiased;
+  /* Disable iOS text-size auto adjustment so the layout doesn't shift
+     when the browser toolbar hides. */
+  -webkit-text-size-adjust: 100%;
 }

@@ -11,8 +11,8 @@ interface ScreenConfig {
 }
 
 const SCREENS: ScreenConfig[] = [
-  { id: "opt1", hideBehavior: "reclaim", label: "Option 1 reclaim", tabLabel: "Option 1" },
-  { id: "opt2", hideBehavior: "retain",  label: "Option 2 retain",  tabLabel: "Option 2" },
+  { id: "opt1", hideBehavior: "reclaim", label: "Option 1 reclaim", tabLabel: "Reclaim" },
+  { id: "opt2", hideBehavior: "retain",  label: "Option 2 retain",  tabLabel: "Retain"  },
 ];
 
 /* Keep in sync with .barWrapper's grid-template-rows transition duration. */
@@ -61,9 +61,9 @@ export function App() {
 
   return (
     <div className={styles.page}>
-      <div className={styles.caption}>{s.label}</div>
-
-      <div className={styles.phone}>
+      <div className={styles.stage}>
+        <div className={styles.phoneScale}>
+          <div className={styles.phone}>
         <div
           className={
             reclaimHiding
@@ -99,6 +99,8 @@ export function App() {
             <span>00:02:11</span>
           </div>
           <span>Net: £0.00</span>
+        </div>
+          </div>
         </div>
       </div>
 
