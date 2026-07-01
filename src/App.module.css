@@ -1,14 +1,16 @@
 .page {
-  /* Fills the visual viewport — dvh accounts for iOS Safari's URL bar
-     showing/hiding, so the phone doesn't get cut off mid-swipe. */
-  height: 100dvh;
+  /* svh = *small* viewport height. Unlike dvh (which can settle on the
+     URL-bar-hidden size mid-render on iOS Safari and hide the jackpot
+     bar under the URL bar), svh always assumes the URL bar is showing,
+     so the canvas is guaranteed to fit within the visible area. */
+  height: 100svh;
   width: 100vw;
   display: flex;
   flex-direction: column;
   align-items: center;
-  /* Edge to edge — no padding, no gap. The phone canvas is #000 and the
-     background matches, so any residual gap (on devices whose aspect
-     doesn't match 390:844) reads as part of the phone frame. */
+  /* Edge to edge — no padding, no gap. Background matches the phone
+     canvas so any residual strip on non-matching aspects reads as
+     part of the phone frame. */
   padding: 0;
   gap: 0;
   background: #000;
