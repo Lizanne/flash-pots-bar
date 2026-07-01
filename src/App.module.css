@@ -115,7 +115,7 @@
      enough that the eye reads it as intended. No cropping of the
      game's built-in UI. */
   background:
-    url("/game-bg-2.jpg") center top / 100% 100% no-repeat,
+    url("/game-bg-3.jpg") center top / 100% 100% no-repeat,
     var(--stage-grad);
   position: relative;
   min-height: 0;
