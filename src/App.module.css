@@ -26,12 +26,13 @@
   overflow: hidden;
 }
 
-/* Aspect-locked canvas — always 100% viewport width, height follows the
-   390:844 aspect. On iPhone 12/13/14 (390×844 CSS) it's a perfect fit.
-   On other devices the visible area is fine; tabs float over the bottom. */
+/* Aspect-locked canvas — fills the viewport but stays within both the
+   visible width AND the visible height (100dvh accounts for Safari's
+   URL bar). Whichever constraint is tighter wins, so the jackpot bar
+   and net bar are never clipped off the bottom on real devices. */
 .phoneScale {
   aspect-ratio: 390 / 844;
-  width: 100vw;
+  width: min(100vw, calc(100dvh * 390 / 844));
   container-type: inline-size;
   overflow: hidden;
 }
