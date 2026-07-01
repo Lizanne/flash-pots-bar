@@ -14,25 +14,23 @@
   background: #000;
 }
 
-/* Stage between top and tabs — anchors the phone at the top so any
-   residual space falls beneath it (behind the floating tab overlay). */
+/* Stage — full-bleed container for the phone. */
 .stage {
   flex: 1 1 0;
   min-height: 0;
   width: 100%;
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
+  display: block;
   overflow: hidden;
 }
 
-/* Aspect-locked canvas — fills the viewport but stays within both the
-   visible width AND the visible height (100dvh accounts for Safari's
-   URL bar). Whichever constraint is tighter wins, so the jackpot bar
-   and net bar are never clipped off the bottom on real devices. */
+/* Canvas fills the viewport in both dimensions (no aspect lock).
+   The internal flex column (game area shrinks, jackpot bar + net bar
+   stay at their natural heights) adapts to whatever aspect the actual
+   viewport has. Container query on width so FlashPotsBar's own break
+   at 410 px still fires correctly. */
 .phoneScale {
-  aspect-ratio: 390 / 844;
-  width: min(100vw, calc(100dvh * 390 / 844));
+  width: 100%;
+  height: 100%;
   container-type: inline-size;
   overflow: hidden;
 }
@@ -100,31 +98,23 @@
 
 
 .phone {
-  width: 390px;
-  height: 844px; /* iPhone 14 portrait */
-  /* Visual scale to fit the parent .phoneScale (aspect-locked to
-     390/844). Layout size stays 390×844 so the FlashPotsBar's own
-     container queries still evaluate at the intended 390-wide break.
-     `100cqi` = 100% of the container's inline size (.phoneScale). */
-  transform-origin: top left;
-  transform: scale(calc(100cqi / 390));
+  width: 100%;
+  height: 100%;
   overflow: hidden;
   background: #000;
   display: flex;
   flex-direction: column;
-  /* outline (not border) so the inner content area stays a true 390 px —
-     otherwise box-sizing: border-box steals 2 px and the bar's container
-     query trips into the compact variant at the wrong width. */
 }
 
 .game {
   flex: 1 1 auto;
-  /* Per Figma 17765:1181 the game screenshot is anchored at the top
-     of the phone at its native 390 × 748 size — no stretch, no cover
-     crop. When option 1's bar collapses, the gradient fills the strip
-     the bar vacated below the image. */
+  /* `cover` scales the game image to fill the game area (which itself
+     stretches to fit whatever viewport the canvas has). The image
+     stays top-anchored so the game's own header UI is always visible;
+     any excess at the bottom (credits row on shorter viewports) crops
+     naturally. */
   background:
-    url("/game-bg-2.jpg") center top / 100% 748px no-repeat,
+    url("/game-bg-2.jpg") center top / cover no-repeat,
     var(--stage-grad);
   position: relative;
   min-height: 0;
