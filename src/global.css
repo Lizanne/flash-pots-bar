@@ -1,0 +1,23 @@
+:root {
+  --ink: #0b0d12;
+  --paper: #f4f4f1;
+  --rule: #d9d9d3;
+  --muted: #6b6f78;
+  --stage-grad: linear-gradient(
+    180deg,
+    #5a8aa8 0%,
+    #2a6280 25%,
+    #1a4a6c 55%,
+    #2d2138 80%,
+    #1a1228 100%
+  );
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Figtree", -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}

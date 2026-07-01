@@ -1,0 +1,184 @@
+.page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* Bottom padding leaves clearance for the pinned tab bar plus the
+     iOS home indicator. */
+  padding: 24px 16px calc(96px + env(safe-area-inset-bottom));
+  gap: 16px;
+}
+
+/* ─── Tab bar (segmented control, pinned to viewport bottom) ────── */
+.tabs {
+  position: fixed;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  left: 16px;
+  right: 16px;
+  margin: 0 auto;
+  display: flex;
+  gap: 4px;
+  background: #f4f4f5;
+  padding: 4px;
+  border-radius: 10px;
+  max-width: 390px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  z-index: 10;
+}
+
+.tab {
+  flex: 1;
+  padding: 10px 16px;
+  border: 0;
+  background: transparent;
+  border-radius: 8px;
+  font: 600 14px "Figtree", sans-serif;
+  color: #71717a;
+  cursor: pointer;
+  transition: background 180ms, color 180ms, box-shadow 180ms;
+  appearance: none;
+}
+
+.tab:hover {
+  color: #27272a;
+}
+
+.tabActive {
+  background: #fff;
+  color: #18181b;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.tab:focus-visible {
+  outline: 2px solid #6366f1;
+  outline-offset: 2px;
+}
+
+.caption {
+  font-family: "Figtree", sans-serif;
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+}
+
+
+.phone {
+  width: 390px;
+  height: 844px; /* iPhone 14 portrait */
+  overflow: hidden;
+  background: #000;
+  display: flex;
+  flex-direction: column;
+  /* outline (not border) so the inner content area stays a true 390 px —
+     otherwise box-sizing: border-box steals 2 px and the bar's container
+     query trips into the compact variant at the wrong width. */
+  outline: 1px solid var(--rule);
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.game {
+  flex: 1 1 auto;
+  /* Per Figma 17765:1181 the game screenshot is anchored at the top
+     of the phone at its native 390 × 748 size — no stretch, no cover
+     crop. When option 1's bar collapses, the gradient fills the strip
+     the bar vacated below the image. */
+  background:
+    url("/game-bg-2.jpg") center top / 100% 748px no-repeat,
+    var(--stage-grad);
+  position: relative;
+  min-height: 0;
+}
+
+/* Option 1, bar hidden (per Figma 17771:6385): full-phone screenshot
+   (374×812, exported from the Figma node) fills the expanded area; the
+   external net bar collapses out (see .netBarHidden) because session info
+   is baked into the bottom of this image. */
+.gameReclaimHidden {
+  background:
+    url("/game-bg.jpg") center top / cover no-repeat,
+    var(--stage-grad);
+}
+
+/* ─── Reclaim exit transition (option 1) ───────────────────────
+   Grid-row trick: animating grid-template-rows from 1fr to 0fr
+   smoothly collapses the wrapped bar's height. The child needs
+   overflow:hidden + min-height:0 so its content clips during the
+   collapse. The game's flex-grow expands in lockstep. */
+.barWrapper {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-rows 280ms cubic-bezier(0.22, 0.8, 0.26, 1),
+    opacity 220ms cubic-bezier(0.22, 0.8, 0.26, 1);
+}
+
+.barInner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.barWrapperExiting {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .barWrapper {
+    transition: opacity 120ms linear;
+  }
+}
+
+/* ─── Net bar (game's own session/net strip, sits below jackpot bar) ─── */
+.netBar {
+  background: rgba(0, 0, 0, 0.92);
+  color: #fafafa;
+  font-family: "Figtree", sans-serif;
+  font-weight: 600;
+  font-size: 12px;
+  line-height: 16px;
+  padding: 4px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+  /* Animatable so option 1's reclaim hide can collapse it out smoothly —
+     once hidden, the session info is in the expanded game image. */
+  max-height: 32px;
+  opacity: 1;
+  overflow: hidden;
+  transition:
+    max-height 280ms cubic-bezier(0.22, 0.8, 0.26, 1),
+    opacity 220ms cubic-bezier(0.22, 0.8, 0.26, 1),
+    padding-top 280ms cubic-bezier(0.22, 0.8, 0.26, 1),
+    padding-bottom 280ms cubic-bezier(0.22, 0.8, 0.26, 1);
+}
+
+.netBarHidden {
+  max-height: 0;
+  opacity: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .netBar {
+    transition: opacity 120ms linear;
+  }
+}
+
+.netBarTime {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.netBarIcon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+

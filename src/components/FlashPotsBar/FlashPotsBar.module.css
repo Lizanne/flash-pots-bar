@@ -1,0 +1,312 @@
+/* ─── Design tokens ─────────────────────────────────────────
+   Local to the component for now. Move to a shared tokens file
+   when this lands in the design system. */
+.shell {
+  --fp-widget-bg: linear-gradient(90deg, #351652 44.7%, #652a57 100%);
+  --fp-widget-collapsed-bg: linear-gradient(90deg, #1f0a30 0%, #2a1530 100%);
+  --fp-pill-bg: rgba(9, 9, 11, 0.5);
+  --fp-fg-primary: #fafafa;
+  --fp-fg-value: #ffd230;
+  --fp-fg-info: #93c5fd;
+  --fp-toggle-on: #0cc06a;
+
+  /* container-type makes the bar's internal layout respond to its own
+     width, not the viewport. Same component works in a docked sidebar
+     or a fullscreen game shell. */
+  container-type: inline-size;
+  container-name: fpbar;
+
+  width: 100%;
+  font-family: "Figtree", -apple-system, BlinkMacSystemFont, sans-serif;
+  color: var(--fp-fg-primary);
+  -webkit-font-smoothing: antialiased;
+
+  /* Grid stack: full bar + collapsed shell share the same cell so they
+     can crossfade in place without the bar's height jumping. The taller
+     of the two defines the shell's height (currently the full bar). */
+  display: grid;
+  grid-template-areas: "stack";
+}
+
+/* ─── Layer crossfade (Option 2 retain mode) ───────────────── */
+.layer {
+  grid-area: stack;
+  transition:
+    opacity 240ms cubic-bezier(0.22, 0.8, 0.26, 1),
+    transform 240ms cubic-bezier(0.22, 0.8, 0.26, 1);
+  will-change: opacity, transform;
+}
+.layerVisible {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+.layerHidden {
+  opacity: 0;
+  /* 3 px settle — the entering layer feels like it's coming to rest. */
+  transform: translateY(3px) scale(0.99);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .layer { transition: opacity 120ms linear; }
+  .layerHidden { transform: none; }
+}
+
+/* ─── Main bar ─────────────────────────────────────────────── */
+.bar {
+  background: var(--fp-widget-bg);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  padding: 12px 16px;
+  position: relative;
+  z-index: 10;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--fp-fg-primary);
+}
+
+/* ─── Pot pill ─────────────────────────────────────────────── */
+/* Fixed 168 × 48 with 8 px padding, per production spec. */
+.pot {
+  flex: 0 0 auto;
+  width: 168px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--fp-pill-bg);
+  border-radius: 8px;
+  padding: 8px;
+  color: var(--fp-fg-primary);
+  cursor: pointer;
+  appearance: none;
+  border: 0;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  overflow: hidden;
+  position: relative;
+}
+
+.bolt {
+  width: 24px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.potText {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start; /* left-align tier + value */
+  justify-content: center;
+  gap: 2px;
+  line-height: 1;
+}
+
+.potTier {
+  font: 700 12px / 1 "Figtree", sans-serif;
+  color: var(--fp-fg-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.potValue {
+  font: 700 14px / 1 "Figtree", sans-serif;
+  color: var(--fp-fg-value);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+/* Celebration variant — only when celebrating=true. The plain bar uses
+   no glow per Figma 17665:10207; the won state in 16288:9942 has it. */
+.potGlow .potTier {
+  text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+}
+.potGlow .potValue {
+  text-shadow: 0 0 10px rgba(255, 210, 48, 0.8);
+}
+
+.potChev {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  color: var(--fp-fg-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.potGlow::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 20% 50%, rgba(255, 210, 48, 0.18), transparent 60%),
+    radial-gradient(ellipse at 85% 50%, rgba(255, 255, 255, 0.10), transparent 65%);
+  pointer-events: none;
+}
+
+/* ─── Hide button (icon-only eye-slash, 32×32) ─────────────── */
+.hideBtn {
+  background: var(--fp-pill-bg);
+  border: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--fp-fg-primary);
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  appearance: none;
+  border-radius: 8px;
+  transition: background 180ms, transform 180ms;
+}
+.hideBtn:hover { background: rgba(255, 255, 255, 0.16); }
+.hideBtn:active { transform: scale(0.94); }
+.hideBtn:focus-visible {
+  outline: 2px solid var(--fp-fg-info);
+  outline-offset: 2px;
+}
+
+/* ─── Right cluster ────────────────────────────────────────── */
+.right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.bet {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--fp-pill-bg);
+  border: 0;
+  border-radius: 8px;
+  padding: 6px 12px;
+  color: var(--fp-fg-primary);
+  font: 600 14px "Figtree", sans-serif;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  appearance: none;
+  white-space: nowrap;
+  height: 32px;
+}
+
+/* ─── Toggle ───────────────────────────────────────────────── */
+.toggle {
+  position: relative;
+  border-radius: 9999px;
+  border: 0;
+  cursor: pointer;
+  padding: 2px;
+  appearance: none;
+  display: flex;
+  align-items: center;
+  transition: background 200ms;
+  height: 32px;
+}
+.toggleOn {
+  background: var(--fp-toggle-on);
+  padding-left: 10px;
+  flex-direction: row;
+  gap: 8px;
+}
+.toggleOff {
+  background: var(--fp-pill-bg);
+  padding-right: 10px;
+  flex-direction: row;
+  gap: 8px;
+}
+.toggleKnob {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--fp-fg-primary);
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.2),
+    0 1px 2px rgba(0, 0, 0, 0.1);
+  flex-shrink: 0;
+}
+.toggleText {
+  font: 600 14px "Figtree", sans-serif;
+  color: var(--fp-fg-primary);
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+
+/* ─── Compact toggle — fires at the mobile portrait range ─────
+   Threshold raised to 410 px so 390-wide devices (iPhone 12/13/14)
+   land in compact mode, matching the production screenshot's
+   knob-only toggle. The wide "ON"-labelled variant only appears
+   in much larger hosting contexts (tablet, sidebar). */
+@container fpbar (max-width: 410px) {
+  .toggle {
+    width: 44px;
+    height: 24px;
+    padding: 2px;
+    gap: 0;
+  }
+  .toggleOn {
+    padding-left: 2px;
+    justify-content: flex-end;
+  }
+  .toggleOff {
+    padding-right: 2px;
+    justify-content: flex-start;
+  }
+  .toggleText { display: none; }
+  .toggleKnob { width: 20px; height: 20px; }
+}
+
+/* ─── Option 2 collapsed shell ─────────────────────────────────
+   Per Figma 17771:6445 the collapsed state reuses the same bar
+   gradient as the expanded state — a scrim button sits inside it. */
+.collapsed {
+  background: var(--fp-widget-bg);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  display: flex;
+  align-items: stretch;
+  padding: 12px 16px;
+}
+
+.showBtn {
+  /* Scrim button: full width, 48 px tall, dark translucent fill with
+     a zap icon + "Show Flash Pots" label. */
+  background: rgba(0, 0, 0, 0.6);
+  border: 0;
+  color: #fff;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 48px;
+  padding: 8px 20px;
+  border-radius: 8px;
+  font: 600 16px / 24px "Figtree", sans-serif;
+  cursor: pointer;
+  appearance: none;
+  transition: background 180ms, transform 180ms;
+}
+.showBtn:hover { background: rgba(0, 0, 0, 0.72); }
+.showBtn:active { transform: scale(0.99); }
+.showBtn:focus-visible {
+  outline: 2px solid var(--fp-fg-info);
+  outline-offset: 2px;
+}
