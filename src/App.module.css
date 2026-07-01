@@ -1,16 +1,14 @@
 .page {
-  /* svh = *small* viewport height. Unlike dvh (which can settle on the
-     URL-bar-hidden size mid-render on iOS Safari and hide the jackpot
-     bar under the URL bar), svh always assumes the URL bar is showing,
-     so the canvas is guaranteed to fit within the visible area. */
-  height: 100svh;
-  width: 100vw;
+  /* position:fixed against the initial containing block is the only
+     reliable way to lock to the *visible* viewport on iOS Safari — svh
+     and dvh both misbehave when the URL bar overlays. inset:0 pins to
+     all four edges so the canvas can never extend behind the URL bar
+     or notch. */
+  position: fixed;
+  inset: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  /* Edge to edge — no padding, no gap. Background matches the phone
-     canvas so any residual strip on non-matching aspects reads as
-     part of the phone frame. */
   padding: 0;
   gap: 0;
   background: #000;
@@ -110,25 +108,26 @@
 
 .game {
   flex: 1 1 auto;
-  /* `cover` scales the game image to fill the game area (which itself
-     stretches to fit whatever viewport the canvas has). The image
-     stays top-anchored so the game's own header UI is always visible;
-     any excess at the bottom (credits row on shorter viewports) crops
-     naturally. */
+  /* `100% 100%` stretches the game image to fully fill the game area
+     — the area itself flexes to whatever's left after the jackpot bar
+     and net bar. On aspect ratios that don't match the source (390:748)
+     there's a small vertical scale, but the game illustration is busy
+     enough that the eye reads it as intended. No cropping of the
+     game's built-in UI. */
   background:
-    url("/game-bg-2.jpg") center top / cover no-repeat,
+    url("/game-bg-2.jpg") center top / 100% 100% no-repeat,
     var(--stage-grad);
   position: relative;
   min-height: 0;
 }
 
 /* Option 1, bar hidden (per Figma 17771:6385): full-phone screenshot
-   (374×812, exported from the Figma node) fills the expanded area; the
-   external net bar collapses out (see .netBarHidden) because session info
-   is baked into the bottom of this image. */
+   fills the expanded area; the external net bar collapses out (see
+   .netBarHidden) because session info is baked into the bottom of
+   this image. Also 100% 100% so it stays fully visible on any viewport. */
 .gameReclaimHidden {
   background:
-    url("/game-bg.jpg") center top / cover no-repeat,
+    url("/game-bg.jpg") center top / 100% 100% no-repeat,
     var(--stage-grad);
 }
 
