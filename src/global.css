@@ -13,7 +13,14 @@
   );
 }
 
-* { box-sizing: border-box; }
+* {
+  box-sizing: border-box;
+  /* iOS Safari draws a translucent blue overlay on any tapped element
+     by default — the eye button, scrim button, tabs all trigger it and
+     it reads as a flash during the crossfade. Kill it globally; we have
+     our own :hover / :active / :focus-visible states for feedback. */
+  -webkit-tap-highlight-color: transparent;
+}
 html, body {
   margin: 0;
   padding: 0;

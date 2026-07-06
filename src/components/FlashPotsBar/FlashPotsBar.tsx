@@ -81,7 +81,13 @@ export function FlashPotsBar(props: FlashPotsBarProps) {
         <button
           type="button"
           className={styles.hideBtn}
-          onClick={onHide}
+          onClick={(e) => {
+            /* Drop focus before the layer swap so the incoming scrim
+               button doesn't briefly receive it and flash a focus ring
+               during the crossfade. */
+            e.currentTarget.blur();
+            onHide?.();
+          }}
           aria-label={
             isRetain
               ? "Hide Flash Pots for this session"

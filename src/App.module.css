@@ -121,13 +121,12 @@
   min-height: 0;
 }
 
-/* Option 1, bar hidden (per Figma 17771:6385): full-phone screenshot
-   fills the expanded area; the external net bar collapses out (see
-   .netBarHidden) because session info is baked into the bottom of
-   this image. Also 100% 100% so it stays fully visible on any viewport. */
+/* Option 1, bar hidden: same background as the default state so both
+   options render identically. The net bar still collapses out via
+   .netBarHidden. */
 .gameReclaimHidden {
   background:
-    url("/game-bg.jpg") center top / 100% 100% no-repeat,
+    url("/game-bg-3.jpg") center top / 100% 100% no-repeat,
     var(--stage-grad);
 }
 
