@@ -1,2 +1,2 @@
 export { FlashPotsBar } from "./FlashPotsBar";
-export type { FlashPotsBarProps, HideBehavior } from "./types";
+export type { FlashPotsBarProps } from "./types";

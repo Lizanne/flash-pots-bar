@@ -1,23 +1,22 @@
 import { useId } from "react";
 import styles from "./FlashPotsBar.module.css";
-import {
-  BetChevron,
-  BoltIcon,
-  EyeOpenIcon,
-  EyeSlashIcon,
-  PotChevron,
-} from "./icons";
+import { BetChevron, BoltIcon, EyeSlashIcon, PotChevron } from "./icons";
 import type { FlashPotsBarProps } from "./types";
 
 /**
  * Flash Pots Bar — in-game jackpot bar with player-controlled hide.
  *
  * Responsive via container queries: the bar adapts to its own width, not
- * the viewport. Below ~390px container width it drops to the compact
- * toggle variant; the rest of the layout is unchanged.
+ * the viewport. The right-hand action cluster is right-aligned and its
+ * contents depend on opt state:
  *
- * Hide affordance is an icon-only eye-slash at 32×32. See PRD UIUX-62 for
- * the rationale on labelled HIDE vs icon-only.
+ *   - Opted in  (Figma 17866:21940): bet pill + ON toggle. No hide.
+ *   - Opted out (Figma 17864:18738): eye-slash hide + "Opt in / T&Cs"
+ *     prompt + OFF toggle. No bet pill.
+ *
+ * The hide affordance is intentionally offered only while opted out — a
+ * player who is in the pot keeps the bar; a player who has opted out can
+ * reclaim the screen for the game.
  */
 export function FlashPotsBar(props: FlashPotsBarProps) {
   const {
@@ -25,158 +24,110 @@ export function FlashPotsBar(props: FlashPotsBarProps) {
     tier,
     potValue,
     betValue,
-    hideBehavior,
-    contentHidden = false,
     celebrating = false,
     onOptToggle,
     onHide,
-    onShow,
     onPotClick,
     onBetClick,
+    onTermsClick,
     className,
   } = props;
 
   const labelId = useId();
 
-  /* Pot pill renders the value the caller passes; chevron always points
-     up per the current Figma frames (17665:10207 + 17664:8356). When pot
-     details get expand/collapse behaviour, this becomes internal state. */
+  /* Pot pill chevron always points up per the current Figma frames.
+     When pot details get expand/collapse behaviour, this becomes state. */
   const potChevDirection: "up" | "down" = "up";
-
-  const isRetain = hideBehavior === "retain";
-  const showCollapsed = isRetain && contentHidden;
-
-  /* Both layers (full bar + collapsed shell) live in the DOM at once when
-     hideBehavior is "retain", grid-stacked in the same cell. Crossfade
-     is handled by .layerVisible / .layerHidden classes — see the CSS.
-     For "reclaim" mode the parent unmounts the bar on hide, so we never
-     need the collapsed layer here. */
-  const barLayer = (
-    <div
-      className={`${styles.bar} ${styles.layer} ${
-        showCollapsed ? styles.layerHidden : styles.layerVisible
-      }`}
-      aria-hidden={showCollapsed || undefined}
-    >
-      <div className={styles.row}>
-        <button
-          type="button"
-          className={`${styles.pot}${celebrating ? ` ${styles.potGlow}` : ""}`}
-          onClick={onPotClick}
-          aria-labelledby={labelId}
-          tabIndex={showCollapsed ? -1 : undefined}
-        >
-          <span className={styles.bolt}>
-            <BoltIcon />
-          </span>
-          <span className={styles.potText} id={labelId}>
-            <span className={styles.potTier}>{tier}</span>
-            <span className={styles.potValue}>{potValue}</span>
-          </span>
-          <span className={styles.potChev}>
-            <PotChevron direction={potChevDirection} />
-          </span>
-        </button>
-
-        <button
-          type="button"
-          className={styles.hideBtn}
-          onClick={(e) => {
-            /* Drop focus before the layer swap so the incoming scrim
-               button doesn't briefly receive it and flash a focus ring
-               during the crossfade. */
-            e.currentTarget.blur();
-            onHide?.();
-          }}
-          aria-label={
-            isRetain
-              ? "Hide Flash Pots for this session"
-              : "Hide Flash Pots for this game"
-          }
-          title="Hide Flash Pots"
-          tabIndex={showCollapsed ? -1 : undefined}
-        >
-          <EyeSlashIcon />
-        </button>
-
-        {/* Right cluster: bet pill + toggle in both opt states. Layout is
-            mirror-symmetric — only the toggle's class + knob/text order
-            differs. Per Figma 17665:10207 the opted-out treatment drops
-            the "Opt in / T&Cs" label cluster and the modal dim that used
-            to push players toward opt-in. */}
-        <div className={styles.right}>
-          <button
-            type="button"
-            className={styles.bet}
-            onClick={onBetClick}
-            tabIndex={showCollapsed ? -1 : undefined}
-          >
-            <span>{betValue}</span>
-            <BetChevron />
-          </button>
-          {optedIn ? (
-            <button
-              type="button"
-              className={`${styles.toggle} ${styles.toggleOn}`}
-              onClick={onOptToggle}
-              aria-pressed={true}
-              aria-label="Opt out of Flash Pots"
-              tabIndex={showCollapsed ? -1 : undefined}
-            >
-              <span className={styles.toggleText}>ON</span>
-              <span className={styles.toggleKnob} />
-            </button>
-          ) : (
-            <button
-              type="button"
-              className={`${styles.toggle} ${styles.toggleOff}`}
-              onClick={onOptToggle}
-              aria-pressed={false}
-              aria-label="Opt in to Flash Pots"
-              tabIndex={showCollapsed ? -1 : undefined}
-            >
-              <span className={styles.toggleKnob} />
-              <span className={styles.toggleText}>OFF</span>
-            </button>
-          )}
-        </div>
-      </div>
-    </div>
-  );
 
   return (
     <div
       className={[styles.shell, className].filter(Boolean).join(" ")}
       data-opted-in={optedIn}
       data-celebrating={celebrating}
-      data-hide-behavior={hideBehavior}
     >
-      {barLayer}
-      {isRetain && (
-        <div
-          className={`${styles.collapsed} ${styles.layer} ${
-            showCollapsed ? styles.layerVisible : styles.layerHidden
-          }`}
-          aria-hidden={!showCollapsed || undefined}
-        >
+      <div className={styles.bar}>
+        <div className={styles.row}>
           <button
             type="button"
-            className={styles.showBtn}
-            onClick={(e) => {
-              /* Drop focus before the layer swap so the incoming bar's
-                 pot / bet / toggle buttons don't briefly receive it and
-                 render a focus ring during the crossfade. */
-              e.currentTarget.blur();
-              onShow?.();
-            }}
-            aria-label="Show Flash Pots"
-            tabIndex={showCollapsed ? undefined : -1}
+            className={`${styles.pot}${celebrating ? ` ${styles.potGlow}` : ""}`}
+            onClick={onPotClick}
+            aria-labelledby={labelId}
           >
-            <EyeOpenIcon size={20} />
-            <span>Show Flash Pots</span>
+            <span className={styles.bolt}>
+              <BoltIcon />
+            </span>
+            <span className={styles.potText} id={labelId}>
+              <span className={styles.potTier}>{tier}</span>
+              <span className={styles.potValue}>{potValue}</span>
+            </span>
+            <span className={styles.potChev}>
+              <PotChevron direction={potChevDirection} />
+            </span>
           </button>
+
+          {/* Right cluster — flex-grows and right-aligns per Figma. The
+              hide button and toggle stay mounted across opt states so they
+              can transition smoothly; only the bet pill / opt-in prompt
+              cross-fade. */}
+          <div className={styles.actions}>
+            {/* Hide — opted-out only. Grows in with a fade + scale
+                (Material-style) when the player opts out, rather than
+                sliding open. */}
+            {!optedIn && (
+              <button
+                type="button"
+                className={styles.hideBtn}
+                onClick={onHide}
+                aria-label="Hide Flash Pots for this game"
+                title="Hide Flash Pots"
+              >
+                <EyeSlashIcon size={20} />
+              </button>
+            )}
+
+            {/* Swap slot: bet pill (opted in) ↔ opt-in prompt (opted out).
+                Different element types, so each fades in on mount. */}
+            {optedIn ? (
+              <button
+                key="bet"
+                type="button"
+                className={`${styles.bet} ${styles.swapItem}`}
+                onClick={onBetClick}
+              >
+                <span>{betValue}</span>
+                <BetChevron />
+              </button>
+            ) : (
+              <div key="prompt" className={`${styles.optPrompt} ${styles.swapItem}`}>
+                <span className={styles.optPromptLabel}>Opt in</span>
+                <button
+                  type="button"
+                  className={styles.optPromptTerms}
+                  onClick={onTermsClick}
+                >
+                  T&amp;Cs
+                </button>
+              </div>
+            )}
+
+            {/* Toggle — single element; knob slides and background
+                cross-fades on opt change (Flash Pots hide-options polish). */}
+            <button
+              type="button"
+              className={styles.toggle}
+              data-on={optedIn}
+              onClick={onOptToggle}
+              aria-pressed={optedIn}
+              aria-label={
+                optedIn ? "Opt out of Flash Pots" : "Opt in to Flash Pots"
+              }
+            >
+              <span className={styles.toggleText}>{optedIn ? "ON" : "OFF"}</span>
+              <span className={styles.toggleKnob} />
+            </button>
+          </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }

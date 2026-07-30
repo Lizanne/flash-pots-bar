@@ -35,19 +35,20 @@
   overflow: hidden;
 }
 
-/* ─── Variant toggle (floating pill, top-right corner) ─────────────
-   Compact segmented control positioned out of the way of the game
-   canvas. High-contrast scrim + backdrop blur keeps it legible over
-   the brightest and darkest parts of the game illustration.
-   Safe-area insets keep it clear of the iOS notch / Android status.
-*/
-.tabs {
+/* ─── Demo-only restore control (floating pill, top-right corner) ───
+   Only rendered while the bar is hidden. In production the bar returns
+   on the next game / session; this exists purely so the reclaim flow
+   can be re-tested in the prototype. High-contrast scrim + blur keeps
+   it legible over the game art; safe-area insets clear the notch. */
+.restore {
   position: fixed;
   top: calc(8px + env(safe-area-inset-top));
   right: calc(8px + env(safe-area-inset-right));
   display: flex;
-  gap: 2px;
-  padding: 3px;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: 0;
   border-radius: 999px;
   background: rgba(0, 0, 0, 0.78);
   backdrop-filter: blur(8px) saturate(150%);
@@ -55,45 +56,35 @@
   box-shadow:
     0 4px 12px rgba(0, 0, 0, 0.32),
     inset 0 0 0 1px rgba(255, 255, 255, 0.08);
-  z-index: 20;
-}
-
-.tab {
-  border: 0;
-  background: transparent;
-  padding: 6px 12px;
-  border-radius: 999px;
-  font: 600 12px / 1 "Figtree", sans-serif;
-  color: rgba(255, 255, 255, 0.7);
-  cursor: pointer;
-  transition: background 180ms, color 180ms;
-  appearance: none;
-  white-space: nowrap;
-}
-
-/* Hover only brightens the inactive tabs — the active pill keeps its
-   #0a0a0a label so it never disappears against the white background. */
-.tab:not(.tabActive):hover {
   color: #fff;
+  font: 600 13px / 1 "Figtree", sans-serif;
+  cursor: pointer;
+  appearance: none;
+  z-index: 20;
+  animation: restoreIn 220ms cubic-bezier(0.22, 0.8, 0.26, 1) both;
 }
-
-.tabActive,
-.tabActive:hover {
-  background: #fff;
-  color: #0a0a0a;
-}
-
-.tab:focus-visible {
+.restore:hover { background: rgba(0, 0, 0, 0.88); }
+.restore:focus-visible {
   outline: 2px solid #93c5fd;
   outline-offset: 2px;
 }
 
-.caption {
-  font-family: "Figtree", sans-serif;
-  font-weight: 600;
-  font-size: 13px;
-  letter-spacing: 0.02em;
-  color: var(--ink);
+.restoreHint {
+  font: 600 10px / 1 "Figtree", sans-serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+  padding: 3px 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+@keyframes restoreIn {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .restore { animation: none; }
 }
 
 
@@ -121,43 +112,46 @@
   min-height: 0;
 }
 
-/* Option 1, bar hidden: same background as the default state so both
-   options render identically. The net bar still collapses out via
-   .netBarHidden. */
-.gameReclaimHidden {
-  background:
-    url("/game-bg-3.jpg") center top / 100% 100% no-repeat,
-    var(--stage-grad);
-}
-
-/* ─── Reclaim exit transition (option 1) ───────────────────────
-   Grid-row trick: animating grid-template-rows from 1fr to 0fr
-   smoothly collapses the wrapped bar's height. The child needs
-   overflow:hidden + min-height:0 so its content clips during the
-   collapse. The game's flex-grow expands in lockstep. */
+/* ─── Reclaim exit transition ──────────────────────────────────
+   When the player hides the bar, the game canvas reclaims the space.
+   Two coordinated motions, same easing and duration so they read as
+   one gesture:
+     1. The bar tucks away — its wrapper collapses height (grid-row
+        1fr → 0fr) while the inner content slides down and fades. The
+        downward slide makes it feel like the bar drops out of the way
+        rather than simply shrinking.
+     2. The game's flex-grow expands into the freed height in lockstep,
+        and the net bar (below) collapses on the same curve.
+   The child needs overflow:hidden + min-height:0 so it clips cleanly
+   as the row collapses. */
 .barWrapper {
   display: grid;
   grid-template-rows: 1fr;
-  opacity: 1;
-  transition:
-    grid-template-rows 280ms cubic-bezier(0.22, 0.8, 0.26, 1),
-    opacity 220ms cubic-bezier(0.22, 0.8, 0.26, 1);
+  transition: grid-template-rows 320ms cubic-bezier(0.22, 0.8, 0.26, 1);
 }
 
 .barInner {
   min-height: 0;
   overflow: hidden;
+  transform-origin: bottom center;
+  transition:
+    opacity 200ms ease-out,
+    transform 320ms cubic-bezier(0.22, 0.8, 0.26, 1);
 }
 
 .barWrapperExiting {
   grid-template-rows: 0fr;
+}
+
+.barWrapperExiting .barInner {
   opacity: 0;
+  transform: translateY(10px);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .barWrapper {
-    transition: opacity 120ms linear;
-  }
+  .barWrapper { transition: grid-template-rows 160ms linear; }
+  .barInner { transition: opacity 120ms linear; }
+  .barWrapperExiting .barInner { transform: none; }
 }
 
 /* ─── Net bar (game's own session/net strip, sits below jackpot bar) ─── */
@@ -173,30 +167,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  /* Always visible — hiding the Flash Pots bar reclaims only the jackpot
+     bar's space above; this session strip stays pinned below the game. */
   flex-shrink: 0;
-  /* Animatable so option 1's reclaim hide can collapse it out smoothly —
-     once hidden, the session info is in the expanded game image. */
-  max-height: 32px;
-  opacity: 1;
-  overflow: hidden;
-  transition:
-    max-height 280ms cubic-bezier(0.22, 0.8, 0.26, 1),
-    opacity 220ms cubic-bezier(0.22, 0.8, 0.26, 1),
-    padding-top 280ms cubic-bezier(0.22, 0.8, 0.26, 1),
-    padding-bottom 280ms cubic-bezier(0.22, 0.8, 0.26, 1);
-}
-
-.netBarHidden {
-  max-height: 0;
-  opacity: 0;
-  padding-top: 0;
-  padding-bottom: 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .netBar {
-    transition: opacity 120ms linear;
-  }
 }
 
 .netBarTime {

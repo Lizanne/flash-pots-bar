@@ -24,55 +24,13 @@
   color: var(--fp-fg-primary);
   -webkit-font-smoothing: antialiased;
 
-  /* Opaque gradient background on the shell keeps the backdrop solid
-     through the layer crossfade — nothing behind the widget can bleed
-     through. `isolation: isolate` puts the layers in their own stacking
-     context so their compositing is self-contained. */
   background: var(--fp-widget-bg);
   padding: 12px 16px;
-  isolation: isolate;
-
-  /* Grid stack: full bar + collapsed shell share the same cell so they
-     crossfade in place without the height changing. */
-  display: grid;
-  grid-template-areas: "stack";
 }
 
-/* ─── Layer swap (Option 2 retain mode) ────────────────────────
-   Crisp simultaneous crossfade with a 3 px lift on entrance for a
-   touch of physicality — no spring, no overshoot. This widget is a
-   utility players toggle repeatedly during a session, so the motion
-   is deliberately restrained: 200 ms, ease-out, done.
-
-   The shell holds the opaque gradient behind both layers, so the
-   simultaneous fade never lets game content flash through. */
-.layer {
-  grid-area: stack;
-  transition:
-    opacity 200ms cubic-bezier(0.4, 0, 0.2, 1),
-    transform 200ms cubic-bezier(0.4, 0, 0.2, 1);
-}
-.layerVisible {
-  opacity: 1;
-  transform: none;
-  pointer-events: auto;
-}
-.layerHidden {
-  opacity: 0;
-  transform: translateY(3px);
-  pointer-events: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .layer { transition: opacity 100ms linear; }
-  .layerHidden { transform: none; }
-}
-
-/* ─── Main bar ───────────────────────────────────────────────
-   Backdrop (gradient + blur + padding) lives on .shell so the
-   crossfade with .collapsed stays seamless. */
+/* ─── Main bar ─────────────────────────────────────────────── */
 .bar {
   position: relative;
-  z-index: 10;
 }
 
 /* Suppress default browser focus rings on every bar button — when the
@@ -95,10 +53,13 @@
 }
 
 /* ─── Pot pill ─────────────────────────────────────────────── */
-/* Fixed 168 × 48 with 8 px padding, per production spec. */
+/* 168 wide by default (Figma), growing to fit longer values up to
+   200 so a large jackpot amount isn't clipped. 48 tall, 8px padding. */
 .pot {
-  flex: 0 0 auto;
-  width: 168px;
+  flex: 0 1 auto;
+  width: max-content;
+  min-width: 168px;
+  max-width: 200px;
   height: 48px;
   display: flex;
   align-items: center;
@@ -135,8 +96,10 @@
   line-height: 1;
 }
 
+/* Tier + value use the opted-in Figma sizes (14 / 16, frame 17866:21940)
+   in both opt states, so the pot text never resizes on toggle. */
 .potTier {
-  font: 700 12px / 1 "Figtree", sans-serif;
+  font: 700 14px / 1 "Figtree", sans-serif;
   color: var(--fp-fg-primary);
   white-space: nowrap;
   overflow: hidden;
@@ -145,7 +108,7 @@
 }
 
 .potValue {
-  font: 700 14px / 1 "Figtree", sans-serif;
+  font: 700 16px / 1 "Figtree", sans-serif;
   color: var(--fp-fg-value);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -183,7 +146,11 @@
   pointer-events: none;
 }
 
-/* ─── Hide button (icon-only eye-slash, 32×32) ─────────────── */
+/* ─── Hide button (icon-only eye-slash, 40×40) ─────────────────
+   Opted-out only (rendered only in that state). On opt-out it grows
+   into place — a fade + scale from centre on Material's emphasised-
+   decelerate curve — so it reads as an element materialising, not a
+   drawer sliding open. 40×40 per Figma 17864:18738. */
 .hideBtn {
   background: var(--fp-pill-bg);
   border: 0;
@@ -193,26 +160,72 @@
   justify-content: center;
   color: var(--fp-fg-primary);
   flex-shrink: 0;
-  width: 32px;
-  height: 32px;
+  width: 40px;
+  height: 40px;
   padding: 0;
   appearance: none;
   border-radius: 8px;
-  transition: background 180ms, transform 180ms;
+  transform-origin: center;
+  animation: fp-hide-appear 260ms cubic-bezier(0.05, 0.7, 0.1, 1) both;
+  transition: background 180ms;
+}
+@keyframes fp-hide-appear {
+  from { opacity: 0; transform: scale(0.5); }
+  to   { opacity: 1; transform: scale(1); }
 }
 .hideBtn:hover { background: rgba(255, 255, 255, 0.16); }
-.hideBtn:active { transform: scale(0.94); }
 .hideBtn:focus-visible {
   outline: 2px solid var(--fp-focus-ring);
   outline-offset: 2px;
 }
 
-/* ─── Right cluster ────────────────────────────────────────── */
-.right {
+/* ─── Right action cluster ─────────────────────────────────────
+   Flex-grows and right-aligns its contents (bet + toggle when opted
+   in; hide + opt-in prompt + toggle when opted out) per both Figma
+   frames — the cluster hugs the right edge, leaving a gap after the
+   pot pill. */
+.actions {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* ─── Opt-in prompt (opted-out only) ───────────────────────────
+   "Opt in" label over an underlined "T&Cs" link, right-aligned,
+   sitting to the left of the OFF toggle. Figma 17864:18738. */
+.optPrompt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  line-height: 1;
   flex-shrink: 0;
+  text-align: right;
+}
+.optPromptLabel {
+  font: 500 14px / 1 "Figtree", sans-serif;
+  color: var(--fp-fg-primary);
+  white-space: nowrap;
+}
+.optPromptTerms {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  font: 400 14px / 1 "Figtree", sans-serif;
+  color: var(--fp-fg-info);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+.optPromptTerms:focus-visible {
+  outline: 2px solid var(--fp-focus-ring);
+  outline-offset: 2px;
+  border-radius: 2px;
 }
 
 .bet {
@@ -232,32 +245,40 @@
   height: 32px;
 }
 
-/* ─── Toggle ───────────────────────────────────────────────── */
+/* Bet pill / opt-in prompt fade in when they swap in on opt change. */
+.swapItem {
+  animation: fp-swap-in 200ms cubic-bezier(0.22, 0.8, 0.26, 1) both;
+}
+@keyframes fp-swap-in {
+  from { opacity: 0; transform: translateY(2px) scale(0.98); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* ─── Toggle ─────────────────────────────────────────────────
+   Single element; the knob is absolutely positioned and slides
+   between ends while the track colour cross-fades on opt change —
+   the polished behaviour from the Flash Pots hide-options prototype,
+   rather than swapping two separate buttons (which teleports the knob). */
 .toggle {
   position: relative;
-  border-radius: 9999px;
-  border: 0;
-  cursor: pointer;
-  padding: 2px;
-  appearance: none;
-  display: flex;
-  align-items: center;
-  transition: background 200ms;
+  width: 72px;
   height: 32px;
-}
-.toggleOn {
-  background: var(--fp-toggle-on);
-  padding-left: 10px;
-  flex-direction: row;
-  gap: 8px;
-}
-.toggleOff {
+  flex-shrink: 0;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  appearance: none;
+  border-radius: 9999px;
   background: var(--fp-pill-bg);
-  padding-right: 10px;
-  flex-direction: row;
-  gap: 8px;
+  transition: background 200ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.toggle[data-on="true"] {
+  background: var(--fp-toggle-on);
 }
 .toggleKnob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
   width: 28px;
   height: 28px;
   border-radius: 50%;
@@ -265,73 +286,52 @@
   box-shadow:
     0 1px 3px rgba(0, 0, 0, 0.2),
     0 1px 2px rgba(0, 0, 0, 0.1);
-  flex-shrink: 0;
+  transition: left 220ms cubic-bezier(0.3, 0.7, 0.3, 1);
 }
+.toggle[data-on="true"] .toggleKnob {
+  left: 42px; /* 72 − 28 − 2 */
+}
+/* Text sits opposite the knob with an ~8px breathing gap, per Figma —
+   knob spans 2–30 (off) / 42–70 (on) inside the 72px track. */
 .toggleText {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
   font: 600 14px "Figtree", sans-serif;
   color: var(--fp-fg-primary);
   letter-spacing: 0.02em;
   line-height: 1;
 }
+.toggle[data-on="true"] .toggleText { left: 10px; }
+.toggle[data-on="false"] .toggleText { right: 8px; }
 
-/* ─── Compact toggle — fires at the mobile portrait range ─────
-   Threshold raised to 410 px so 390-wide devices (iPhone 12/13/14)
-   land in compact mode, matching the production screenshot's
-   knob-only toggle. The wide "ON"-labelled variant only appears
-   in much larger hosting contexts (tablet, sidebar). */
-@container fpbar (max-width: 410px) {
+/* ─── Compact toggle — very narrow containers only ─────────────
+   The opted-in / opted-out Figma frames (390 px) both show the
+   labelled ON / OFF toggle, so the label stays visible across the
+   normal phone range. Only below 340 px — where the labelled toggle
+   would crowd the pot pill — do we drop to the knob-only variant. */
+@container fpbar (max-width: 340px) {
   .toggle {
     width: 44px;
     height: 24px;
-    padding: 2px;
-    gap: 0;
-  }
-  .toggleOn {
-    padding-left: 2px;
-    justify-content: flex-end;
-  }
-  .toggleOff {
-    padding-right: 2px;
-    justify-content: flex-start;
   }
   .toggleText { display: none; }
-  .toggleKnob { width: 20px; height: 20px; }
+  .toggleKnob {
+    width: 20px;
+    height: 20px;
+  }
+  .toggle[data-on="true"] .toggleKnob { left: 22px; } /* 44 − 20 − 2 */
 }
 
-/* ─── Option 2 collapsed shell ─────────────────────────────────
-   Per Figma 17771:6445 the collapsed state reuses the same bar
-   gradient — backdrop is on .shell, so this layer just hosts the
-   scrim button and crossfades cleanly with the full bar layer. */
-.collapsed {
-  display: flex;
-  align-items: stretch;
+/* Respect motion preferences — snap the knob, swaps and appear instead
+   of easing (a quick opacity fade only). */
+@media (prefers-reduced-motion: reduce) {
+  .toggle,
+  .toggleKnob { transition: background 120ms linear; }
+  .hideBtn { animation: fp-hide-fade 120ms linear both; }
+  .swapItem { animation: none; }
 }
-
-.showBtn {
-  /* Scrim button: full width, 48 px tall, dark translucent fill with
-     a zap icon + "Show Flash Pots" label. */
-  background: rgba(0, 0, 0, 0.6);
-  border: 0;
-  color: #fff;
-  flex: 1 1 auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  height: 48px;
-  padding: 8px 20px;
-  border-radius: 8px;
-  font: 600 16px / 24px "Figtree", sans-serif;
-  cursor: pointer;
-  appearance: none;
-  /* Short transition so the button's own state animation doesn't
-     compound with the layer crossfade above and read as a flash. */
-  transition: background 100ms;
-}
-.showBtn:hover { background: rgba(0, 0, 0, 0.72); }
-.showBtn:active { background: rgba(0, 0, 0, 0.8); }
-.showBtn:focus { outline: none; }
-.showBtn:focus-visible {
-  outline: 2px solid var(--fp-focus-ring);
-  outline-offset: 2px;
+@keyframes fp-hide-fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
 }
